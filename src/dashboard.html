@@ -40,7 +40,7 @@ footer{font-size:12px;line-height:1.6;margin:20px 0}
 <script>
 const el=id=>document.getElementById(id);
 async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.message||d.error||('HTTP '+r.status));return d}
-function list(container,items,empty){container.replaceChildren();if(!items||!items.length){container.innerHTML='<small>'+empty+'</small>';return}for(const item of items){const div=document.createElement('div');div.className='item';const span=document.createElement('span');span.textContent=item;div.append(span);container.append(div)}}
+function list(container,items,empty){container.replaceChildren();if(!items||!items.length){const note=document.createElement('small');note.textContent=empty;container.append(note);return}for(const item of items){const div=document.createElement('div');div.className='item';const span=document.createElement('span');span.textContent=item;div.append(span);container.append(div)}}
 async function safe(path){try{return await api(path)}catch(e){return {__error:e.message}}}
 async function load(){
 el('notice').textContent='';
