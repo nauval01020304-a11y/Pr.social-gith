@@ -205,25 +205,42 @@ class Default(WorkerEntrypoint):
         bindings = env or self.env
         token = getattr(bindings, "PRSOCIAL_API_TOKEN", "")
         base = (
-            getattr(bindings, "PRSOCIAL_API_BASE_URL", "") or "https://api.pr.social/api/v1"
+            getattr(bindings, "PRSOCIAL_API_BASE_URL", "") or "https://api.pr.social/v2"
         ).strip().rstrip("/")
         if not token:
-            return {"error": "API token belum dikonfigurasi."}, 503
+            return {"error": "Secret PRSOCIAL_API_TOKEN belum dikonfigurasi."}, 503
         try:
-            url = base + "/services?" + urlencode({"api_token": token})
-            response = await fetch(url, {"method": "GET"})
+            response = await fetch(base, {
+                "method": "POST",
+                "headers": {"Content-Type": "application/json"},
+                "body": __import__("json").dumps({
+                    "key": token,
+                    "action": "services",
+                }),
+            })
+            try:
+                payload = await response.json()
+            except Exception:
+                return {"error": "PR.social mengirim respons yang bukan JSON."}, 502
+
             if response.status >= 400:
+                message = payload.get("error") if isinstance(payload, dict) else None
                 return {
-                    "error": "PR.social API menolak permintaan.",
+                    "error": "PR.social API menolak permintaan." + (
+                        " " + str(message) if message else ""
+                    ),
                     "http_status": response.status,
                 }, 502
-            payload = await response.json()
-            if not isinstance(payload, dict):
-                return {"error": "Format respons API tidak valid."}, 502
-            if payload.get("error"):
-                return {"error": "PR.social API mengembalikan kesalahan."}, 502
-            if not isinstance(payload.get("services"), list):
-                return {"error": "Respons PR.social tidak berisi daftar layanan yang valid."}, 502
-            return payload, 200
+
+            if isinstance(payload, list):
+                services = payload
+            elif isinstance(payload, dict) and isinstance(payload.get("services"), list):
+                services = payload["services"]
+            elif isinstance(payload, dict) and payload.get("error"):
+                return {"error": "PR.social API: " + str(payload["error"])}, 502
+            else:
+                return {"error": "Format daftar layanan dari PR.social tidak valid."}, 502
+
+            return {"services": services}, 200
         except Exception:
             return {"error": "Tidak dapat terhubung ke PR.social API."}, 502
