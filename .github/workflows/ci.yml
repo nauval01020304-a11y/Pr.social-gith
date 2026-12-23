@@ -1,0 +1,44 @@
+name: PR.social Manager CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DB_PATH: /tmp/prsocial-ci.db
+      ADMIN_USERNAME: ci-admin
+      ADMIN_PASSWORD: ci-password-for-tests
+      FLASK_SECRET_KEY: ci-only-secret-key-not-for-production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python files
+        run: python -m compileall -q .
+      - name: Smoke test Flask application
+        run: |
+          python - <<'PY'
+          from app import app
+          client = app.test_client()
+          response = client.get("/healthz", headers={"Authorization": "Basic Y2ktYWRtaW46Y2ktcGFzc3dvcmQtZm9yLXRlc3Rz"})
+          assert response.status_code == 200, response.status_code
+          assert response.get_json()["ok"] is True
+          response = client.get("/api/instagram/config-status", headers={"Authorization": "Basic Y2ktYWRtaW46Y2ktcGFzc3dvcmQtZm9yLXRlc3Rz"})
+          assert response.status_code == 200, response.status_code
+          print("Flask smoke tests passed.")
+          PY
