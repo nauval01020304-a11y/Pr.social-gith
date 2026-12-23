@@ -79,7 +79,7 @@ class Default(WorkerEntrypoint):
                 return Response("Dashboard belum tersedia.", status=500)
 
         if path == "/favicon.ico":
-            return Response("", status=204)
+            return Response(None, status=204)
 
         if path == "/api/db-check" and method == "GET":
             try:
