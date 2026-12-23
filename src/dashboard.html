@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>PR.social Manager</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1020;color:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;padding:20px;background:radial-gradient(circle at top,#1b2a48,#0b1020 55%);min-height:100vh}
+main{max-width:850px;margin:24px auto}.brand{font-size:12px;letter-spacing:.14em;color:#93c5fd;font-weight:700}
+h1{font-size:clamp(28px,6vw,40px);margin:8px 0}.muted{color:#9ca3af}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.card{background:#111827;border:1px solid #263449;border-radius:16px;padding:18px;margin-top:16px}
+.label{font-size:12px;color:#9ca3af}.value{font-size:25px;font-weight:700;margin-top:5px}
+.status{display:flex;align-items:center;gap:10px;font-weight:700;margin:10px 0}.dot{width:11px;height:11px;border-radius:50%;background:#64748b}.dot.ok{background:#34d399}.dot.bad{background:#f87171}
+input,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid #475569;background:#0b1220;color:#e5e7eb}
+button{background:#1e40af;border-color:#3b82f6;cursor:pointer}button.secondary{background:#1e293b;border-color:#475569}button.danger{background:#7f1d1d;border-color:#991b1b}
+form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}form input{flex:1;min-width:160px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #263449}.item:last-child{border:0}
+small,footer{color:#9ca3af}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#cbd5e1}
+#notice{margin-top:12px;min-height:22px;color:#fbbf24}
+footer{font-size:12px;line-height:1.6;margin:20px 0}
+</style>
+</head>
+<body><main>
+<div class="brand">PR.SOCIAL MANAGER</div><h1>Dashboard</h1>
+<p class="muted">Pemantauan API dan pengelolaan daftar akun tersimpan di Cloudflare D1.</p>
+<div class="grid">
+<section class="card"><div class="label">STATUS WORKER & D1</div><div class="status"><span id="dbdot" class="dot"></span><span id="dbstatus">Memeriksa…</span></div><small id="dbdetail">—</small></section>
+<section class="card"><div class="label">LAYANAN PR.SOCIAL</div><div class="value" id="servicecount">—</div><small id="apistatus">Menunggu pemeriksaan</small></section>
+<section class="card"><div class="label">AKUN TERSIMPAN</div><div class="value" id="accountcount">— / 10</div><small>Maksimal 10 akun</small></section>
+</div>
+<section class="card"><h2>Daftar akun</h2><p class="muted">Catatan username untuk pengelolaan. Ini tidak otomatis menghubungkan akun Instagram.</p>
+<form id="addform"><input id="username" maxlength="30" placeholder="username Instagram" autocomplete="off" required><button type="submit">Tambah akun</button></form><div id="accounts"><small>Memuat…</small></div></section>
+<section class="card"><h2>Layanan PR.social</h2><div id="services"><small>Memuat…</small></div></section>
+<section class="card"><h2>Aktivitas terakhir</h2><div id="events"><small>Memuat…</small></div><button class="secondary" id="refresh" type="button">Muat ulang</button><div id="notice" role="status"></div></section>
+<footer>Hanya membaca status dan layanan PR.social serta mengelola catatan akun. Tidak melakukan follow, like, komentar, pesan, publikasi, klaim tugas, atau laporan penyelesaian.</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.message||d.error||('HTTP '+r.status));return d}
+function list(container,items,empty){container.replaceChildren();if(!items||!items.length){container.innerHTML='<small>'+empty+'</small>';return}for(const item of items){const div=document.createElement('div');div.className='item';const span=document.createElement('span');span.textContent=item;div.append(span);container.append(div)}}
+async function load(){el('notice').textContent='';try{
+const [db,st,sv,ac,ev]=await Promise.all([api('/api/db-check'),api('/api/status'),api('/api/services'),api('/api/accounts'),api('/api/events')]);
+el('dbdot').className='dot '+(db.ok?'ok':'bad');el('dbstatus').textContent=db.ok?'D1 terhubung':'D1 bermasalah';el('dbdetail').textContent=db.missing_tables?.length?'Tabel kurang: '+db.missing_tables.join(', '):'Tabel database terdeteksi';
+el('servicecount').textContent=st.service_count??'—';el('apistatus').textContent=st.ok?'API PR.social terhubung':'API: '+(st.error||'belum tersedia');
+const accounts=ac.accounts||[];el('accountcount').textContent=accounts.length+' / 10';el('accounts').replaceChildren();
+if(!accounts.length)el('accounts').innerHTML='<small>Belum ada akun.</small>';
+for(const a of accounts){const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent='@'+a.username;const del=document.createElement('button');del.className='danger';del.textContent='Hapus';del.onclick=async()=>{if(!confirm('Hapus @'+a.username+'?'))return;try{await api('/api/accounts/'+a.id,{method:'DELETE'});await load()}catch(e){el('notice').textContent=e.message}};row.append(name,del);el('accounts').append(row)}
+const services=Array.isArray(sv.services)?sv.services:[];list(el('services'),services.map(x=>typeof x==='string'?x:(x.name||x.service||JSON.stringify(x))),sv.error||'Daftar layanan kosong atau format respons belum dikenali.');
+const events=(ev.events||[]).map(x=>(x.created_at||'')+' · '+(x.category||'INFO')+' · '+(x.detail||''));list(el('events'),events,'Belum ada aktivitas.');
+}catch(e){el('notice').textContent='Gagal memuat: '+e.message;el('dbstatus').textContent='Periksa koneksi / login';el('dbdot').className='dot bad'}}
+el('addform').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/accounts',{method:'POST',body:JSON.stringify({username:el('username').value})});el('username').value='';await load();el('notice').textContent='Akun berhasil ditambahkan.'}catch(err){el('notice').textContent=err.message}});
+el('refresh').addEventListener('click',load);load();
+</script></body></html>
