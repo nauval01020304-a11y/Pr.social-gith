@@ -1,0 +1,20 @@
+name: Cloudflare migration checks
+
+on:
+  push:
+    branches: [cloudflare-workers-d1]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile Python entry point
+        run: python -m py_compile src/entry.py
+      - name: Check migration files
+        run: test -s schema.sql && test -s wrangler.toml
