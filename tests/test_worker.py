@@ -13,6 +13,13 @@ class MigrationSafetyTests(unittest.TestCase):
         source = (ROOT / "src" / "entry.py").read_text()
         self.assertNotIn("/oauth/instagram/callback", source)
 
+    def test_scheduled_monitor_is_configured(self):
+        source = (ROOT / "src" / "entry.py").read_text()
+        config = (ROOT / "wrangler.toml").read_text()
+        self.assertIn("async def scheduled(self, controller, env, ctx)", source)
+        self.assertIn('crons = ["*/15 * * * *"]', config)
+        self.assertIn("DELETE FROM events WHERE created_at < ?", source)
+
     def test_read_only_prsocial_integration(self):
         source = (ROOT / "src" / "entry.py").read_text()
         for forbidden in ("follow_user", "like_media", "post_comment", "claim_task"):
