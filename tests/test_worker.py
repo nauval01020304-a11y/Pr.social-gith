@@ -18,8 +18,17 @@ class MigrationSafetyTests(unittest.TestCase):
         for forbidden in ("follow_user", "like_media", "post_comment", "claim_task"):
             self.assertNotIn(forbidden, source)
 
+    def test_dashboard_is_served_by_worker(self):
+        source = (ROOT / "src" / "entry.py").read_text()
+        dashboard = ROOT / "src" / "dashboard.html"
+        self.assertIn('Path(__file__).parent / "dashboard.html"', source)
+        self.assertTrue(dashboard.is_file())
+        html = dashboard.read_text()
+        for endpoint in ("/api/db-check", "/api/status", "/api/services", "/api/accounts", "/api/events"):
+            self.assertIn(endpoint, html)
+
     def test_required_migration_files_exist(self):
-        for path in ("schema.sql", "wrangler.toml", "pyproject.toml", "src/entry.py"):
+        for path in ("schema.sql", "wrangler.toml", "pyproject.toml", "src/entry.py", "src/dashboard.html"):
             self.assertTrue((ROOT / path).is_file(), path)
 
 if __name__ == "__main__":
