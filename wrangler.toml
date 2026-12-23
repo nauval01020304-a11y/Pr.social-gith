@@ -7,3 +7,6 @@ compatibility_flags = ["python_workers"]
 binding = "DB"
 database_name = "prsocial-manager-db"
 database_id = "67518086-8296-4a31-aaa8-af0eef0bb89d"
+
+[triggers]
+crons = ["*/15 * * * *"]
