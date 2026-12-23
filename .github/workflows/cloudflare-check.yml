@@ -28,6 +28,10 @@ jobs:
         run: uv run pywrangler --help
       - name: Compile Worker source
         run: python -m py_compile src/entry.py
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python -c 'import pathlib,re; h=pathlib.Path("src/dashboard.html").read_text(); m=re.search(r"<script>(.*?)</script>",h,re.S); assert m, "dashboard script missing"; pathlib.Path("/tmp/dashboard.js").write_text(m.group(1))'
+          node --check /tmp/dashboard.js
       - name: Run static safety tests
         run: python -m unittest discover -s tests -v
       - name: Check migration files
