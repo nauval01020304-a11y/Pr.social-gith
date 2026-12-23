@@ -50,11 +50,32 @@ class Default(WorkerEntrypoint):
         method = request.method.upper()
 
         if path == "/healthz" and method == "GET":
-            return json_response({
-                "ok": True,
-                "service": "prsocial-manager",
-                "runtime": "cloudflare-workers",
-            })
+            try:
+                result = await self.env.DB.prepare(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                ).all()
+                tables = {row["name"] for row in result.results}
+                required = {"accounts", "events", "instagram_accounts"}
+                if not required.issubset(tables):
+                    return json_response({
+                        "ok": False,
+                        "service": "prsocial-manager",
+                        "runtime": "cloudflare-workers",
+                        "database": "schema_incomplete",
+                    }, 503)
+                return json_response({
+                    "ok": True,
+                    "service": "prsocial-manager",
+                    "runtime": "cloudflare-workers",
+                    "database": "connected",
+                })
+            except Exception:
+                return json_response({
+                    "ok": False,
+                    "service": "prsocial-manager",
+                    "runtime": "cloudflare-workers",
+                    "database": "unavailable",
+                }, 503)
 
         if not await self._authorized(request):
             return Response("Login diperlukan.", status=401, headers={
