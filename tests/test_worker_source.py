@@ -19,6 +19,11 @@ class WorkerSourceTests(unittest.TestCase):
         self.assertIn("from workers import Response, WorkerEntrypoint, fetch", self.source)
         self.assertNotIn("import requests", self.source)
 
+    def test_public_health_check_verifies_d1_schema(self):
+        self.assertIn('if path == "/healthz" and method == "GET":', self.source)
+        self.assertIn('"database": "connected"', self.source)
+        self.assertIn('"database": "unavailable"', self.source)
+
     def test_read_only_api_routes_exist(self):
         for route in ("/api/status", "/api/services", "/api/accounts", "/api/events"):
             self.assertIn(route, self.source)
