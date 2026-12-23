@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-23T15:58:01.041286+00:00",
-  "ok": false,
-  "service_count": null,
-  "message": "Permintaan API gagal (MissingSchema)."
+  "checked_at": "2026-12-23T15:59:01.637774+00:00",
+  "ok": true,
+  "service_count": 2,
+  "message": "API terhubung dan daftar layanan berhasil dibaca."
 }
