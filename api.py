@@ -1,9 +1,9 @@
 import os
 import requests
 
-BASE_URL = os.environ.get(
-    "PRSOCIAL_API_BASE_URL",
-    "https://api.pr.social/api/v1"
+BASE_URL = (
+    os.environ.get("PRSOCIAL_API_BASE_URL", "").strip()
+    or "https://api.pr.social/api/v1"
 ).rstrip("/")
 
 
