@@ -1,0 +1,9 @@
+[project]
+name = "prsocial-manager-worker"
+version = "0.1.0"
+description = "Read-only PR.social monitoring API on Cloudflare Workers and D1"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["workers-py"]
