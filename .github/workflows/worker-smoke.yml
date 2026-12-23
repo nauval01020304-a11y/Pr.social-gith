@@ -34,5 +34,6 @@ jobs:
           assert payload.get("ok") is True, "Worker health response is not ok"
           assert payload.get("service") == "prsocial-manager", "Unexpected service name"
           assert payload.get("runtime") == "cloudflare-workers", "Unexpected runtime"
-          print("PASS: public Cloudflare Worker health endpoint is responding.")
+          assert payload.get("database") == "connected", "D1 database is not ready"
+          print("PASS: Worker runtime and D1 database are responding.")
           PY
