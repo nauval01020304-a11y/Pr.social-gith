@@ -7,7 +7,7 @@ import base64
 import binascii
 import re
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from urllib.parse import urlparse, urlencode
 
 from workers import Response, WorkerEntrypoint, fetch
@@ -25,6 +25,25 @@ def now_iso():
 
 
 class Default(WorkerEntrypoint):
+    async def scheduled(self, controller, env, ctx):
+        # Read-only health check every 15 minutes; retain only 30 days of events.
+        try:
+            payload, status = await self._get_prsocial_services(env)
+            cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+            await env.DB.prepare(
+                "DELETE FROM events WHERE created_at < ?"
+            ).bind(cutoff).run()
+            if status >= 400:
+                await self._log("MONITOR_ERROR", payload.get("error", "PR.social API gagal."), env)
+            else:
+                services = payload.get("services", [])
+                if not isinstance(services, list):
+                    await self._log("MONITOR_ERROR", "Format daftar layanan API tidak valid.", env)
+                else:
+                    await self._log("MONITOR", f"API terhubung; {len(services)} layanan terdeteksi.", env)
+        except Exception:
+            await self._log("MONITOR_ERROR", "Pemeriksaan terjadwal gagal.", env)
+
     async def fetch(self, request):
         parsed = urlparse(request.url)
         path = parsed.path.rstrip("/") or "/"
@@ -174,15 +193,17 @@ class Default(WorkerEntrypoint):
             and parsed_origin.netloc == parsed_request.netloc
         )
 
-    async def _log(self, category, detail):
-        await self.env.DB.prepare(
+    async def _log(self, category, detail, env=None):
+        database = env or self.env
+        await database.DB.prepare(
             "INSERT INTO events (category, detail, created_at) VALUES (?, ?, ?)"
         ).bind(category, detail[:2000], now_iso()).run()
 
-    async def _get_prsocial_services(self):
-        token = getattr(self.env, "PRSOCIAL_API_TOKEN", "")
+    async def _get_prsocial_services(self, env=None):
+        bindings = env or self.env
+        token = getattr(bindings, "PRSOCIAL_API_TOKEN", "")
         base = (
-            getattr(self.env, "PRSOCIAL_API_BASE_URL", "") or "https://api.pr.social/api/v1"
+            getattr(bindings, "PRSOCIAL_API_BASE_URL", "") or "https://api.pr.social/api/v1"
         ).strip().rstrip("/")
         if not token:
             return {"error": "API token belum dikonfigurasi."}, 503
