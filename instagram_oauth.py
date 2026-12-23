@@ -191,6 +191,42 @@ def disconnect_instagram(account_id):
     return jsonify({"ok": True, "message": "Akun Instagram dilepas."})
 
 
+@instagram_bp.post("/api/instagram/accounts/<int:account_id>/refresh")
+def refresh_instagram_token(account_id):
+    try:
+        with database.connect() as db:
+            row = db.execute(
+                "SELECT username, access_token_enc FROM instagram_accounts WHERE id=?",
+                (account_id,)
+            ).fetchone()
+            if not row:
+                return jsonify({"ok": False, "message": "Akun tidak ditemukan."}), 404
+            old_token = _cipher().decrypt(row["access_token_enc"].encode("ascii")).decode("utf-8")
+        response = requests.get(
+            f"https://graph.instagram.com/{API_VERSION}/refresh_access_token",
+            params={"grant_type": "ig_refresh_token", "access_token": old_token},
+            timeout=(10, 30),
+        )
+        response.raise_for_status()
+        payload = response.json()
+        new_token = payload.get("access_token")
+        if not new_token:
+            raise ValueError("Meta tidak mengembalikan token baru.")
+        encrypted = _cipher().encrypt(new_token.encode("utf-8")).decode("ascii")
+        expiry = (datetime.now(timezone.utc) +
+                  timedelta(seconds=int(payload.get("expires_in", 5184000)))).isoformat()
+        with database.connect() as db:
+            db.execute(
+                "UPDATE instagram_accounts SET access_token_enc=?, token_expires_at=? WHERE id=?",
+                (encrypted, expiry, account_id)
+            )
+        database.log_event("INSTAGRAM_TOKEN_REFRESH", "Token akun @" + row["username"] + " diperbarui.")
+        return jsonify({"ok": True, "message": "Token akun @" + row["username"] + " berhasil diperbarui.",
+                        "token_expires_at": expiry})
+    except (requests.RequestException, ValueError, InvalidToken, RuntimeError) as exc:
+        return jsonify({"ok": False, "message": "Pembaruan token gagal: " + type(exc).__name__}), 400
+
+
 @instagram_bp.get("/api/instagram/config-status")
 def instagram_config_status():
     required = ["META_INSTAGRAM_APP_ID", "META_INSTAGRAM_APP_SECRET",
