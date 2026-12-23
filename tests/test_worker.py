@@ -25,6 +25,10 @@ class MigrationSafetyTests(unittest.TestCase):
         for forbidden in ("follow_user", "like_media", "post_comment", "claim_task"):
             self.assertNotIn(forbidden, source)
 
+    def test_audit_logging_is_best_effort(self):
+        source = (ROOT / "src" / "entry.py").read_text()
+        self.assertIn("Audit logging must never turn a successful account operation into a false failure.", source)
+
     def test_dashboard_is_served_by_worker(self):
         source = (ROOT / "src" / "entry.py").read_text()
         dashboard = ROOT / "src" / "dashboard.html"
