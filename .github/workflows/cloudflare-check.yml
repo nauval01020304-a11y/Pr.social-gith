@@ -6,15 +6,21 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Compile Python entry point
+      - name: Compile Worker source
         run: python -m py_compile src/entry.py
+      - name: Run static safety tests
+        run: python -m unittest discover -s tests -v
       - name: Check migration files
-        run: test -s schema.sql && test -s wrangler.toml
+        run: test -s schema.sql && test -s wrangler.toml && test -s pyproject.toml
