@@ -40,8 +40,7 @@ After deployment, test these endpoints over HTTPS:
 ## Not migrated / not ready
 
 - Instagram OAuth, callback, token encryption, and token refresh have not been migrated to Workers/D1. Keep the existing Meta callback configuration unchanged.
-- The old dashboard is a separate static GitHub Pages site and is not yet wired to this authenticated Worker. Do not add permissive CORS to work around that.
+- The legacy GitHub Pages dashboard is separate; use the authenticated Worker dashboard URL for this migration. Do not add permissive CORS to work around that.
 - SQLite data is not copied automatically into D1.
-- No scheduled monitor has been enabled on this Worker.
-- The monitor remains read-only. No task claiming, follow/like/comment, messaging, publishing, or automatic task reporting is implemented.
+- The Cloudflare Cron Trigger performs a read-only PR.social service check every 15 minutes (UTC). No task claiming, follow/like/comment, messaging, publishing, or automatic task reporting is implemented.
 - The Python Worker code must still pass a real Cloudflare deployment and endpoint tests before production use.
