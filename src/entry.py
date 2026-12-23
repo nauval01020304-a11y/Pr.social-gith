@@ -181,9 +181,9 @@ class Default(WorkerEntrypoint):
 
     async def _get_prsocial_services(self):
         token = getattr(self.env, "PRSOCIAL_API_TOKEN", "")
-        base = getattr(
-            self.env, "PRSOCIAL_API_BASE_URL", "https://api.pr.social/api/v1"
-        ).rstrip("/")
+        base = (
+            getattr(self.env, "PRSOCIAL_API_BASE_URL", "") or "https://api.pr.social/api/v1"
+        ).strip().rstrip("/")
         if not token:
             return {"error": "API token belum dikonfigurasi."}, 503
         try:
