@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>PR.social Manager</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1020;color:#e5e7eb}
+    *{box-sizing:border-box}body{margin:0;padding:24px 16px;background:radial-gradient(circle at top,#1b2a48,#0b1020 55%);min-height:100vh}
+    main{max-width:720px;margin:36px auto}.brand{font-size:13px;letter-spacing:.14em;color:#93c5fd;font-weight:700}
+    h1{font-size:clamp(28px,6vw,42px);margin:10px 0}.muted{color:#9ca3af}
+    .card{background:#111827;border:1px solid #263449;border-radius:18px;padding:20px;margin-top:20px;box-shadow:0 16px 40px #0004}
+    .status{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;margin:12px 0}
+    .dot{width:12px;height:12px;border-radius:50%;background:#64748b}.dot.ok{background:#34d399;box-shadow:0 0 14px #34d39988}.dot.bad{background:#f87171}
+    .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.stat{background:#0b1220;padding:14px;border-radius:12px}
+    .stat strong{display:block;font-size:24px;margin-top:5px}.label{font-size:12px;color:#9ca3af}
+    button{border:1px solid #475569;background:#1e293b;color:#e5e7eb;border-radius:10px;padding:10px 14px;font:inherit;margin-top:18px}
+    footer{font-size:12px;color:#9ca3af;margin-top:20px;line-height:1.6}
+    @media(max-width:420px){body{padding:16px}.stats{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">PR.SOCIAL MANAGER</div>
+  <h1>Monitoring Dashboard</h1>
+  <p class="muted">Ringkasan pemeriksaan koneksi API PR.social.</p>
+  <section class="card" aria-live="polite">
+    <div class="label">STATUS API</div>
+    <div class="status"><span id="dot" class="dot"></span><span id="status">Memuat status…</span></div>
+    <p id="message" class="muted">Mengambil hasil pemeriksaan terakhir.</p>
+    <div class="stats">
+      <div class="stat"><span class="label">Jumlah layanan</span><strong id="count">—</strong></div>
+      <div class="stat"><span class="label">Pemeriksaan terakhir</span><strong id="checked" style="font-size:14px">—</strong></div>
+    </div>
+    <button type="button" id="refresh">Perbarui tampilan</button>
+  </section>
+  <footer>Monitoring hanya membaca status API dan daftar layanan. Tidak mengambil tugas, melakukan follow/like/comment, atau mengirim laporan. Pemeriksaan terjadwal dijalankan GitHub Actions; pembaruan dapat terlambat.</footer>
+</main>
+<script>
+async function loadStatus(){
+  const status=document.getElementById('status'), dot=document.getElementById('dot');
+  try{
+    const response=await fetch('./status.json?ts='+Date.now(),{cache:'no-store'});
+    if(!response.ok) throw new Error('Status belum tersedia');
+    const data=await response.json();
+    dot.className='dot '+(data.ok?'ok':'bad');
+    status.textContent=data.ok?'API Terhubung':'Perlu pemeriksaan';
+    document.getElementById('message').textContent=data.message||'Tidak ada keterangan.';
+    document.getElementById('count').textContent=data.service_count??'—';
+    document.getElementById('checked').textContent=data.checked_at?new Date(data.checked_at).toLocaleString('id-ID'):'—';
+  }catch(e){
+    dot.className='dot bad';status.textContent='Status belum tersedia';
+    document.getElementById('message').textContent='Jalankan workflow monitor terlebih dahulu atau periksa pengaturan GitHub Pages.';
+  }
+}
+document.getElementById('refresh').addEventListener('click',loadStatus);
+loadStatus();
+</script>
+</body>
+</html>
