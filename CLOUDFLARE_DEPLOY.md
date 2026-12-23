@@ -24,9 +24,19 @@ Do not put credentials in `wrangler.toml`, GitHub Actions YAML, or the dashboard
 
 ## Build and deploy
 
-In Cloudflare Dashboard, open Workers & Pages > `prsocial-manager` > Settings > Build > Branch control. Set the production branch to `cloudflare-workers-d1` while this migration is being tested. Cloudflare defaults this setting to the Git repository's default branch (usually `main`); commits to another branch do not update the production Worker URL. Do not merge this migration branch into `main` just to force a deploy, because the legacy app and Render configuration still live there.
+In Cloudflare Dashboard, open Workers & Pages > `prsocial-manager` > Settings > Build. Connect the repository to branch `cloudflare-workers-d1`; keep the root directory as `/`.
 
-Use Cloudflare Workers Builds connected to branch `cloudflare-workers-d1`. The Worker entry point is `src/entry.py`; D1 binding is `DB`. The Python Worker uses Cloudflare's native outbound Fetch API instead of the standard `requests` networking library.
+For a Python Worker, use this deployment command:
+
+```bash
+uvx --from workers-py pywrangler deploy
+```
+
+Leave the Build command empty. `pywrangler deploy` reads `pyproject.toml`, prepares the Python package bundle, and deploys the Worker. Using `uvx --from workers-py` fetches the CLI explicitly, avoiding a `Failed to spawn: pywrangler` error when the CLI is not available in the build environment's `uv run` environment.
+
+The Worker entry point is `src/entry.py`; D1 binding is `DB`. The Python Worker uses Cloudflare's native outbound Fetch API instead of the standard `requests` networking library.
+
+Do not merge this migration branch into `main` just to force a deploy, because the legacy app and Render configuration still live there.
 
 ## Smoke tests
 
