@@ -74,7 +74,7 @@ else:
 output = Path("docs/status.json")
 output.parent.mkdir(parents=True, exist_ok=True)
 output.write_text(
-    json.dumps(result, ensure_ascii=False, indent=2) + "\\n",
+    json.dumps(result, ensure_ascii=False, indent=2) + chr(10),
     encoding="utf-8",
 )
 print(
