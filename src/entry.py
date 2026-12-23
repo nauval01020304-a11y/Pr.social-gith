@@ -3,8 +3,6 @@
 Read-only PR.social integration. Instagram OAuth migration is intentionally
 not exposed until the D1 token lifecycle and callback security are complete.
 """
-import base64
-import binascii
 import re
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
@@ -76,12 +74,6 @@ class Default(WorkerEntrypoint):
                     "runtime": "cloudflare-workers",
                     "database": "unavailable",
                 }, 503)
-
-        if not await self._authorized(request):
-            return Response("Login diperlukan.", status=401, headers={
-                "WWW-Authenticate": 'Basic realm="PR.social Manager"',
-                "Cache-Control": "no-store",
-            })
 
         if method in ("POST", "DELETE") and not self._same_origin(request):
             return json_response({"ok": False, "error": "Origin tidak diizinkan."}, 403)
@@ -186,22 +178,6 @@ class Default(WorkerEntrypoint):
             return json_response(payload, status)
 
         return json_response({"ok": False, "error": "Not found"}, 404)
-
-    async def _authorized(self, request):
-        username = getattr(self.env, "ADMIN_USERNAME", "")
-        password = getattr(self.env, "ADMIN_PASSWORD", "")
-        if not username or not password:
-            return False
-        auth = request.headers.get("Authorization", "")
-        if not auth.startswith("Basic "):
-            return False
-        try:
-            supplied = base64.b64decode(auth[6:], validate=True).decode("utf-8")
-            user, secret = supplied.split(":", 1)
-            import secrets
-            return secrets.compare_digest(user, username) and secrets.compare_digest(secret, password)
-        except (ValueError, UnicodeDecodeError, binascii.Error):
-            return False
 
     def _same_origin(self, request):
         origin = request.headers.get("Origin")
