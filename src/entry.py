@@ -6,6 +6,7 @@ not exposed until the D1 token lifecycle and callback security are complete.
 import base64
 import binascii
 import re
+from pathlib import Path
 from datetime import datetime, timezone
 from urllib.parse import urlparse, urlencode
 
@@ -44,6 +45,22 @@ class Default(WorkerEntrypoint):
 
         if method in ("POST", "DELETE") and not self._same_origin(request):
             return json_response({"ok": False, "error": "Origin tidak diizinkan."}, 403)
+
+        if path == "/" and method == "GET":
+            try:
+                dashboard = (Path(__file__).parent / "dashboard.html").read_text(encoding="utf-8")
+                return Response(dashboard, headers={
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Cache-Control": "no-store",
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "Referrer-Policy": "no-referrer",
+                })
+            except Exception:
+                return Response("Dashboard belum tersedia.", status=500)
+
+        if path == "/favicon.ico":
+            return Response("", status=204)
 
         if path == "/api/db-check" and method == "GET":
             try:
