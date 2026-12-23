@@ -8,7 +8,7 @@ Dashboard and read-only PR.social API monitor built on Cloudflare Python Workers
 - D1 stores manually entered usernames and recent activity events.
 - Maximum of 10 usernames, enforced by both the API and a D1 trigger.
 - HTTP Basic Authentication protects the dashboard and all API endpoints except `/healthz`.
-- PR.social service list is read-only. No task claiming, follows, likes, comments, messages, publishing, or completion reports.
+- PR.social service list is read-only and checked automatically every 15 minutes (UTC) by a Cloudflare Cron Trigger. No task claiming, follows, likes, comments, messages, publishing, or completion reports.
 - Instagram OAuth is **not yet migrated** to this Cloudflare Worker. The `instagram_accounts` table is reserved for a later secure migration; do not use it to store plaintext tokens.
 
 ## Cloudflare setup
@@ -34,7 +34,7 @@ Do not put secret values in GitHub files, commits, screenshots, or chat messages
 - `/api/services` — read-only PR.social service response.
 - `/api/accounts` — list/add manually tracked usernames.
 - `/api/accounts/{id}` — delete a tracked username.
-- `/api/events` — latest 50 audit events.
+- `/api/events` — latest 50 audit events. Scheduled monitor events older than 30 days are pruned.
 
 ## Local checks
 
