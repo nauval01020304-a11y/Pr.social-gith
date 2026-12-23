@@ -3,9 +3,11 @@ from flask import Flask, request, jsonify, render_template_string
 from api import PRSocialAPI
 import database
 import re
+from auth import protect
 
 app = Flask(__name__)
 api = PRSocialAPI()
+protect(app)
 
 HTML = """
 <!DOCTYPE html>
