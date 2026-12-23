@@ -24,6 +24,8 @@ Do not put credentials in `wrangler.toml`, GitHub Actions YAML, or the dashboard
 
 ## Build and deploy
 
+In Cloudflare Dashboard, open Workers & Pages > `prsocial-manager` > Settings > Build > Branch control. Set the production branch to `cloudflare-workers-d1` while this migration is being tested. Cloudflare defaults this setting to the Git repository's default branch (usually `main`); commits to another branch do not update the production Worker URL. Do not merge this migration branch into `main` just to force a deploy, because the legacy app and Render configuration still live there.
+
 Use Cloudflare Workers Builds connected to branch `cloudflare-workers-d1`. The Worker entry point is `src/entry.py`; D1 binding is `DB`. The Python Worker uses Cloudflare's native outbound Fetch API instead of the standard `requests` networking library.
 
 ## Smoke tests
