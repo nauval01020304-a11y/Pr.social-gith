@@ -23,6 +23,15 @@ class WorkerSourceTests(unittest.TestCase):
         for route in ("/api/status", "/api/services", "/api/accounts", "/api/events"):
             self.assertIn(route, self.source)
 
+    def test_dashboard_does_not_inject_external_error_text_as_html(self):
+        html = (ROOT / "src" / "dashboard.html").read_text(encoding="utf-8")
+        self.assertIn("note.textContent=empty", html)
+        self.assertNotIn("container.innerHTML='<small>'+empty", html)
+
+    def test_api_error_payload_is_not_reported_as_connected(self):
+        self.assertIn('if payload.get("error"):', self.source)
+        self.assertIn('not isinstance(payload.get("services"), list)', self.source)
+
     def test_account_limit_is_ten(self):
         self.assertIn('"Maksimal 10 akun."', self.source)
 
