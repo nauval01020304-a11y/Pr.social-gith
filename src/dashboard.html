@@ -41,16 +41,24 @@ footer{font-size:12px;line-height:1.6;margin:20px 0}
 const el=id=>document.getElementById(id);
 async function api(path,options={}){const r=await fetch(path,{cache:'no-store',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.message||d.error||('HTTP '+r.status));return d}
 function list(container,items,empty){container.replaceChildren();if(!items||!items.length){container.innerHTML='<small>'+empty+'</small>';return}for(const item of items){const div=document.createElement('div');div.className='item';const span=document.createElement('span');span.textContent=item;div.append(span);container.append(div)}}
-async function load(){el('notice').textContent='';try{
-const [db,st,sv,ac,ev]=await Promise.all([api('/api/db-check'),api('/api/status'),api('/api/services'),api('/api/accounts'),api('/api/events')]);
-el('dbdot').className='dot '+(db.ok?'ok':'bad');el('dbstatus').textContent=db.ok?'D1 terhubung':'D1 bermasalah';el('dbdetail').textContent=db.missing_tables?.length?'Tabel kurang: '+db.missing_tables.join(', '):'Tabel database terdeteksi';
-el('servicecount').textContent=st.service_count??'—';el('apistatus').textContent=st.ok?'API PR.social terhubung':'API: '+(st.error||'belum tersedia');
-const accounts=ac.accounts||[];el('accountcount').textContent=accounts.length+' / 10';el('accounts').replaceChildren();
+async function safe(path){try{return await api(path)}catch(e){return {__error:e.message}}}
+async function load(){
+el('notice').textContent='';
+const [db,st,sv,ac,ev]=await Promise.all(['/api/db-check','/api/status','/api/services','/api/accounts','/api/events'].map(safe));
+el('dbdot').className='dot '+(db.ok?'ok':'bad');
+el('dbstatus').textContent=db.__error?'D1 tidak dapat diperiksa':(db.ok?'D1 terhubung':'D1 bermasalah');
+el('dbdetail').textContent=db.__error|| (db.missing_tables?.length?'Tabel kurang: '+db.missing_tables.join(', '):'Tabel database terdeteksi');
+el('servicecount').textContent=st.service_count??'—';
+el('apistatus').textContent=st.__error?'API: '+st.__error:(st.ok?'API PR.social terhubung':'API: '+(st.error||'belum tersedia'));
+if(sv.__error)el('services').textContent='Gagal membaca layanan: '+sv.__error;
+else{const services=Array.isArray(sv.services)?sv.services:[];list(el('services'),services.map(x=>typeof x==='string'?x:(x.name||x.service||JSON.stringify(x))),sv.error||'Daftar layanan kosong atau format respons belum dikenali.')}
+if(ac.__error){el('accounts').textContent='Gagal membaca akun: '+ac.__error;el('accountcount').textContent='— / 10'}
+else{const accounts=ac.accounts||[];el('accountcount').textContent=accounts.length+' / 10';el('accounts').replaceChildren();
 if(!accounts.length)el('accounts').innerHTML='<small>Belum ada akun.</small>';
-for(const a of accounts){const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent='@'+a.username;const del=document.createElement('button');del.className='danger';del.textContent='Hapus';del.onclick=async()=>{if(!confirm('Hapus @'+a.username+'?'))return;try{await api('/api/accounts/'+a.id,{method:'DELETE'});await load()}catch(e){el('notice').textContent=e.message}};row.append(name,del);el('accounts').append(row)}
-const services=Array.isArray(sv.services)?sv.services:[];list(el('services'),services.map(x=>typeof x==='string'?x:(x.name||x.service||JSON.stringify(x))),sv.error||'Daftar layanan kosong atau format respons belum dikenali.');
-const events=(ev.events||[]).map(x=>(x.created_at||'')+' · '+(x.category||'INFO')+' · '+(x.detail||''));list(el('events'),events,'Belum ada aktivitas.');
-}catch(e){el('notice').textContent='Gagal memuat: '+e.message;el('dbstatus').textContent='Periksa koneksi / login';el('dbdot').className='dot bad'}}
+for(const a of accounts){const row=document.createElement('div');row.className='item';const name=document.createElement('span');name.textContent='@'+a.username;const del=document.createElement('button');del.className='danger';del.textContent='Hapus';del.onclick=async()=>{if(!confirm('Hapus @'+a.username+'?'))return;try{await api('/api/accounts/'+a.id,{method:'DELETE'});await load()}catch(e){el('notice').textContent=e.message}};row.append(name,del);el('accounts').append(row)}}
+if(ev.__error)el('events').textContent='Gagal membaca riwayat: '+ev.__error;
+else{const events=(ev.events||[]).map(x=>(x.created_at||'')+' · '+(x.category||'INFO')+' · '+(x.detail||''));list(el('events'),events,'Belum ada aktivitas.')}
+}
 el('addform').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/accounts',{method:'POST',body:JSON.stringify({username:el('username').value})});el('username').value='';await load();el('notice').textContent='Akun berhasil ditambahkan.'}catch(err){el('notice').textContent=err.message}});
 el('refresh').addEventListener('click',load);load();
 </script></body></html>
