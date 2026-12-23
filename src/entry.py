@@ -210,11 +210,12 @@ class Default(WorkerEntrypoint):
         if not token:
             return {"error": "Secret PRSOCIAL_API_TOKEN belum dikonfigurasi."}, 503
         try:
-            response = await fetch(base, {
-                "method": "POST",
-                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
-                "body": urlencode({"key": token, "action": "services"}),
-            })
+            response = await fetch(
+                base,
+                method="POST",
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+                body=urlencode({"key": token, "action": "services"}),
+            )
             try:
                 payload = await response.json()
             except Exception:
