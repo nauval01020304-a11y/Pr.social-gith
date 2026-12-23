@@ -195,9 +195,14 @@ class Default(WorkerEntrypoint):
 
     async def _log(self, category, detail, env=None):
         database = env or self.env
-        await database.DB.prepare(
-            "INSERT INTO events (category, detail, created_at) VALUES (?, ?, ?)"
-        ).bind(category, detail[:2000], now_iso()).run()
+        try:
+            await database.DB.prepare(
+                "INSERT INTO events (category, detail, created_at) VALUES (?, ?, ?)"
+            ).bind(category, detail[:2000], now_iso()).run()
+        except Exception:
+            # Audit logging must never turn a successful account operation into a false failure.
+            return False
+        return True
 
     async def _get_prsocial_services(self, env=None):
         bindings = env or self.env
