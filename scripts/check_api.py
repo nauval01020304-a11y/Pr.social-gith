@@ -5,8 +5,9 @@ from pathlib import Path
 
 import requests
 
-base_url = os.environ.get(
-    "PRSOCIAL_API_BASE_URL", "https://api.pr.social/api/v1"
+base_url = (
+    os.environ.get("PRSOCIAL_API_BASE_URL", "").strip()
+    or "https://api.pr.social/api/v1"
 ).rstrip("/")
 token = os.environ.get("PRSOCIAL_API_TOKEN", "").strip()
 
