@@ -212,11 +212,8 @@ class Default(WorkerEntrypoint):
         try:
             response = await fetch(base, {
                 "method": "POST",
-                "headers": {"Content-Type": "application/json"},
-                "body": __import__("json").dumps({
-                    "key": token,
-                    "action": "services",
-                }),
+                "headers": {"Content-Type": "application/x-www-form-urlencoded"},
+                "body": urlencode({"key": token, "action": "services"}),
             })
             try:
                 payload = await response.json()
@@ -242,5 +239,9 @@ class Default(WorkerEntrypoint):
                 return {"error": "Format daftar layanan dari PR.social tidak valid."}, 502
 
             return {"services": services}, 200
-        except Exception:
-            return {"error": "Tidak dapat terhubung ke PR.social API."}, 502
+        except Exception as exc:
+            # Report only exception class; never expose request headers or API key.
+            return {
+                "error": "Koneksi ke PR.social gagal.",
+                "diagnostic": type(exc).__name__,
+            }, 502
