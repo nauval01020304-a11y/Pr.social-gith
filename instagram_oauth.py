@@ -122,7 +122,7 @@ def instagram_callback():
         return _safe_error("Validasi OAuth gagal. Silakan mulai koneksi lagi.")
     if request.args.get("error"):
         return _safe_error("Login Instagram dibatalkan atau ditolak.")
-    code = request.args.get("code", "")
+    code = request.args.get("code", "").split("#", 1)[0]
     if not code:
         return _safe_error("Kode otorisasi tidak diterima.")
     try:
