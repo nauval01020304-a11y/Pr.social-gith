@@ -223,6 +223,10 @@ class Default(WorkerEntrypoint):
             payload = await response.json()
             if not isinstance(payload, dict):
                 return {"error": "Format respons API tidak valid."}, 502
+            if payload.get("error"):
+                return {"error": "PR.social API mengembalikan kesalahan."}, 502
+            if not isinstance(payload.get("services"), list):
+                return {"error": "Respons PR.social tidak berisi daftar layanan yang valid."}, 502
             return payload, 200
         except Exception:
             return {"error": "Tidak dapat terhubung ke PR.social API."}, 502
