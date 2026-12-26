@@ -1,6 +1,6 @@
 {
-  "checked_at": "2026-12-26T12:31:41.928658+00:00",
-  "ok": true,
-  "service_count": 2,
-  "message": "API terhubung dan daftar layanan berhasil dibaca."
+  "checked_at": "2026-12-26T13:27:09.380235+00:00",
+  "ok": false,
+  "service_count": null,
+  "message": "API mengembalikan error pada respons."
 }
